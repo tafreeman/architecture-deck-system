@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://tafreeman.github.io/architecture-deck-system/demo/)
 
-React 19 + Vite 6 presentation platform with 6 registered content decks, 39 registered layouts, 16 themes, and 4 style modes. Includes Storybook for visual testing and an export pipeline for HTML, images, and PDF.
+React 19 + Vite 8 presentation platform with 6 registered content decks, 39 registered layouts, 16 themes, and 4 style modes. Includes Storybook for visual testing and an export pipeline for HTML, images, and PDF.
 
 ## Preview
 
@@ -25,6 +25,7 @@ npm ci
 npm run dev          # Dev server on :5173
 npm run typecheck    # TypeScript check
 npm run build        # Vite production build
+npm run check:docs   # Check documented counts, labels, and source paths
 npm run storybook    # Storybook on :6006
 ```
 
