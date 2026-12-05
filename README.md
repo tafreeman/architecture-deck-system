@@ -64,7 +64,7 @@ To open a different deck, add `?deck=<key>` to the address, for example `http://
 | Command | What it does |
 |---------|--------------|
 | `npm run dev` | Starts the dev server with live reload. |
-| `npm run build` | Builds the app into `dist/`. The build uses relative paths, so you can open `dist/index.html` from disk. |
+| `npm run build` | Builds the app into `dist/`. The build uses relative paths, so a web server can host it from any folder. To open a deck straight from disk, use `npm run export:html` instead. |
 | `npm run lint` | Runs ESLint. |
 | `npm run typecheck` | Runs the TypeScript compiler without writing files (`tsc --noEmit`). |
 | `npm test` | Runs the Vitest unit tests once. |
@@ -94,6 +94,8 @@ Playwright is a browser automation tool. The image and PDF scripts use it to ope
 npx playwright install chromium
 npm run export:all
 ```
+
+If Chromium is not installed, the image and PDF scripts print a "browser executable doesn't exist" error and then stay open instead of exiting. Press Ctrl+C, install Chromium, and run the command again.
 
 The image and PDF scripts export the Onboarding deck by default. To export another deck, pass its folder name under `src/content/`:
 
@@ -155,7 +157,7 @@ Layouts register themselves when the app starts. `src/decks.ts` imports `src/lay
 
 These are easy to trip over when you change the code:
 
-- Import TypeScript files with their `.ts` or `.tsx` extension. The production bundler (Rollup, used by Vite) does not map `.js` imports to `.ts` files.
+- Import TypeScript files with their `.ts` or `.tsx` extension. That is the convention across the repo.
 - Components are `.tsx`. Storybook stories are `.jsx`.
 - Layout components receive the slide as a prop named `topic`, not `slide`.
 - `stat-cards-manifest` is already a layout ID. `LayoutRenderer` picks it for `stat-cards` slides that have manifest fields. Do not register a new layout with that ID.
