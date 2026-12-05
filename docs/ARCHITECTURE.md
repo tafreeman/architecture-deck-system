@@ -11,7 +11,8 @@
 
 | Layer | File(s) | Responsibility |
 |-------|---------|----------------|
-| **Shell** | `src/App.tsx` | Deck factory, state, context providers, ControlPanel (authored as "App.v14" during the strangler migration) |
+| **Shell** | `src/App.tsx` | App component: wires deck state, context providers, ControlPanel, and LayoutRenderer (authored as "App.v14" during the strangler migration) |
+| **Deck Factory** | `src/decks.ts` | Builds the deck presets (`DECKS`) shown in the deck picker, and imports `register-all.ts` |
 | **Layout Registry** | `src/layouts/registry.ts` | O(1) Map-based plugin system; 39 IDs across 8 families |
 | **Layout Renderer** | `src/layouts/LayoutRenderer.tsx` | Resolves layout string → component; handles `stat-cards-manifest` routing |
 | **Transcription** | `src/transcription.ts` | Cross-family content normalisation (e.g. `adv-future` → `h-strip`) |
@@ -36,7 +37,7 @@ The legacy `deck.js` path is retained for strangler migration compatibility and 
 
 ### Layout Registry Pattern
 
-Layouts self-register at startup via side-effect imports. `register-all.ts` is imported once in `App.tsx` and cascades to all 8 family registration files. Each `register.ts` calls `layoutRegistry.register(id, Component, features)`.
+Layouts self-register at startup via side-effect imports. `register-all.ts` is imported once in `src/decks.ts` and cascades to all 8 family registration files. Each `register.ts` calls `layoutRegistry.register(id, Component, features)`.
 
 `LayoutRenderer` adds one routing rule: `stat-cards` slides with `results`, `leadershipPoints`, `enablement`, or `thesis` fields are routed to the `stat-cards-manifest` variant.
 
