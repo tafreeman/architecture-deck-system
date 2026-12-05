@@ -14,10 +14,10 @@
 | Architecture diagram | Present in this review | — |
 | Data flow diagram | Present in current README | — |
 | Key interface docs | Partial (good in-source) | Medium |
-| How-to: add layout family | Missing | High |
-| How-to: add theme | Missing | Medium |
-| How-to: add content deck | Missing | High |
-| Known issues / tech debt | Undocumented | Critical |
+| How-to: add layout family | Present (Section 4.1) | — |
+| How-to: add theme | Present (Section 4.2) | — |
+| How-to: add content deck | Present (Section 4.3) | — |
+| Known issues / tech debt | Present (Section 6) | — |
 | Storybook autodocs | Setup correct; no hardcoded README story count | — |
 | `mergeDeckContent` cascade algorithm | Documented (Section 5) + unit-tested | Medium |
 | Transcription `as any` casts | ✅ Resolved (DEBT-001) — 0 `any`, unit-tested | — |
@@ -529,7 +529,7 @@ If you want the display font to appear in the theme picker preview panel, add it
 
 ### 4.3 How to Add a New Content Deck
 
-A content deck consists of a structure file (layout skeleton) and a content file (text data), registered in the content registry.
+A content deck consists of a structure file (layout skeleton), a content file (text data), and a `deck.js` file that merges them. The content registry enables content swapping, and `src/decks.ts` puts the deck in the deck picker.
 
 **Step 1 — Create the deck directory**
 
@@ -537,7 +537,7 @@ A content deck consists of a structure file (layout skeleton) and a content file
 src/content/my-deck/
   structure.js       # Layout skeleton
   content.json       # Text content
-  deck.js            # (legacy) — omit for new migrated decks
+  deck.js            # Merges structure + content; needed for the deck picker
 ```
 
 **Step 2 — Author `structure.js`**
@@ -630,15 +630,10 @@ The card shape must match the layout's content interface. See `src/content/conte
 import myDeckContent from "./my-deck/content.json";
 import { structure as myDeckStructure } from "./my-deck/structure.js";
 
-// 2. Add to CONTENT_PACKS
+// 2. Add to CONTENT_PACKS (makeContentPack runs soft Zod validation)
 export const CONTENT_PACKS: Record<string, ContentPack> = {
   // ... existing packs ...
-  "my-deck": {
-    id: "my-deck",
-    label: "My Deck Label",
-    slideIds: Object.keys(myDeckContent.slides),
-    data: myDeckContent as DeckContent,
-  },
+  "my-deck": makeContentPack("my-deck", "My Deck Label", myDeckContent),
 };
 
 // 3. Add to DECK_STRUCTURES
@@ -653,15 +648,48 @@ export const DECK_STRUCTURES: Record<string, DeckStructureEntry> = {
 };
 ```
 
-**Step 5 — Import the deck in App.tsx (if showing as a selectable deck)**
+**Step 5 — Add `deck.js` and register the deck in `src/decks.ts`**
 
-```ts
-// src/App.tsx — at the top
-import * as myDeck from "./content/my-deck/deck.js";  // only if using legacy pattern
-// OR rely entirely on content-registry for migrated decks
+The deck picker lists the entries of `DECKS` in `src/decks.ts`. Registering in `DECK_STRUCTURES` alone does not add the deck to the picker.
+
+```js
+// src/content/my-deck/deck.js — same pattern as the existing decks
+import { mergeDeckContent } from "../merge-deck-content.ts";
+import { structure } from "./structure.js";
+import content from "./content.json";
+
+const merged = mergeDeckContent(structure, content);
+
+export const themeId = merged.themeId;
+export const sprintNodes = merged.sprintNodes;
+export const slides = merged.slides;
+export const contentSlides = merged.contentSlides;
+export const deckMeta = merged.deckMeta;
+
+export default slides;
 ```
 
-For fully migrated decks, the deck is available in the ControlPanel's "DECK" picker automatically once registered in `DECK_STRUCTURES`.
+```ts
+// src/decks.ts
+import * as myDeck from "./content/my-deck/deck.js";
+
+const MY_DECK = createDeckPreset({
+  id: "my-deck",
+  themeId: myDeck.themeId,
+  ...myDeck.deckMeta,
+  topics: myDeck.contentSlides,
+  sprintNodes: myDeck.sprintNodes,
+});
+
+export const DECKS: Record<string, DeckData> = {
+  // ... existing decks ...
+  "my-deck": MY_DECK,
+};
+```
+
+**Step 6 — Update the docs**
+
+Add the deck to the README "Content Decks" table, update the content-deck count in the docs, and run `npm run check:docs`. Also add a `<deck id label>` entry for the new deck to `docs/DECK-SHAPE-SPEC.md`, which maps every registered deck.
 
 ---
 
@@ -813,7 +841,7 @@ Match counts are exposed in `MergedDeck.matchStats` for UI diagnostics.
 
 ## Section 7 — Storybook Documentation Assessment
 
-The Storybook setup (`autodocs: true` in `.storybook/main.ts`, `ThemeContext` + `ChromeContext` decorator in `preview.jsx`) is correctly configured. However, the following gaps exist:
+The Storybook setup (`tags: ["autodocs"]` and the `ThemeContext` + `ChromeContext` decorator, both in `.storybook/preview.jsx`; stories are loaded by `.storybook/main.js`) is correctly configured. However, the following gaps exist:
 
 1. **No `argTypes` on most stories** — Component props are not described, so the autodocs "Controls" panel shows raw fields rather than documented props.
 2. **No `parameters.docs.description.component`** on layout stories — The component-level description in autodocs is empty for most layout families.
